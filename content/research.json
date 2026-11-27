@@ -1,5 +1,95 @@
 [
   {
+    "slug": "what-does-your-money-depend-on",
+    "locales": [
+      "en"
+    ],
+    "date": "2026-11-27",
+    "kind": "Cryptographic analysis",
+    "topic": "Security",
+    "status": "Signatureless authorization v2",
+    "featured": true,
+    "pinned": true,
+    "title": "What Does Your Money's Security Actually Depend On?",
+    "shortTitle": "What Does Your Money's Security Actually Depend On?",
+    "dek": "AI is accelerating mathematical research. Parano1d v2 connects a wallet secret to an exact request through hash-based authorization and recursive verification. Follow the mathematics that grants control.",
+    "abstract": "Parano1d v2 authorizes requests through freshly randomized proofs of knowledge of an authority secret. A public hash commitment identifies the authority, the transcript binds the exact request, and recursive verification connects authorization to execution. This analysis maps the construction to its concrete implementation and examines the November 25 research on integer factorization and finite-field discrete logarithms. It traces the fixed-capacity proof-node schedule, distinguishes field arithmetic from secret-exponent assumptions, explains the native quantum chosen-request security reduction and identifies the AES-128 resource comparison used for concrete security assessment. Public source links and executable checks accompany the analysis.",
+    "authors": [
+      "Ignotus Nemo"
+    ],
+    "art": "proof",
+    "ogWidth": 1200,
+    "ogHeight": 630,
+    "ogAlt": "Parano1d signatureless authorization v2: a wallet secret controls a public authority commitment, a proof capsule binds the exact request, and recursive State verifies execution.",
+    "keywords": [
+      "Parano1d",
+      "signatureless authorization",
+      "post-quantum cryptography",
+      "AI and cryptography",
+      "RSA",
+      "integer factorization",
+      "discrete logarithms",
+      "binary fields",
+      "zero-knowledge proofs",
+      "Poseidon2b",
+      "recursive verification",
+      "AES-128",
+      "NIST Category 1"
+    ],
+    "evidence": [
+      {
+        "label": "What Does Your Money’s Security Actually Depend On? (PDF)",
+        "href": "/papers/what-does-your-money-depend-on.pdf",
+        "type": "PDF"
+      },
+      {
+        "label": "Post-Quantum Signatureless Authorization v2: paper and reproducibility archive",
+        "href": "https://zenodo.org/records/24315653",
+        "type": "Paper"
+      },
+      {
+        "label": "Complete version-selected authorization prover and verifier",
+        "href": "https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_gkr/src/zk_authorization.rs",
+        "type": "Code"
+      },
+      {
+        "label": "Fixed-capacity proof nodes and scalar/batch correspondence tests",
+        "href": "https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_poseidon2b/src/native/proof_node.rs",
+        "type": "Code"
+      },
+      {
+        "label": "Unconditional Integer Factorization in Time L_N[1/3, O(1)]",
+        "href": "https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/integer_factorization/paper.pdf",
+        "type": "Paper"
+      },
+      {
+        "label": "Deterministic Subexponential Integer Factoring and Quadratic Nonresidue Construction",
+        "href": "https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/deterministic_factoring_l34/paper.pdf",
+        "type": "Paper"
+      },
+      {
+        "label": "Discrete Logarithms in Finite Fields of Fixed Characteristic",
+        "href": "https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/discrete_logarithm/paper.pdf",
+        "type": "Paper"
+      },
+      {
+        "label": "NIST security evaluation criteria and AES reference resources",
+        "href": "https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/call-for-proposals-dig-sig-sept-2022.pdf",
+        "type": "Reference"
+      },
+      {
+        "label": "Implementing Grover oracles for quantum key search on AES and LowMC",
+        "href": "https://arxiv.org/abs/1910.01700",
+        "type": "Paper"
+      },
+      {
+        "label": "Scott Aaronson's clarification of the factoring rumors",
+        "href": "https://scottaaronson.blog/?p=10362",
+        "type": "Reference"
+      }
+    ]
+  },
+  {
     "slug": "october-2026-security-review",
     "locales": [
       "en"
@@ -105,8 +195,6 @@
     "kind": "Protocol research",
     "topic": "Authorization",
     "status": "Public testnet experiments",
-    "featured": true,
-    "pinned": true,
     "title": "Post-Quantum Authorization for Native-Asset Vaults",
     "shortTitle": "Native-asset vaults · Parano1dX",
     "dek": "EVM and Solana vaults controlled by a Parano1d secret. Public withdrawals complete on Base Sepolia in 14.46 seconds and Solana Devnet v1 in 18.08 seconds.",

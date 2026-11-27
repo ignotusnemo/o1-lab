@@ -1,0 +1,108 @@
+<section>
+<h2 id="ownership">The mathematics that grants control</h2>
+<p>A breakthrough in integer factorization changes the security of RSA. Parano1d v2 places ownership in a different relation: knowledge of a secret for a public hash commitment, proved for an exact request. The wallet produces the proof. The network checks it. Recursive verification carries the accepted transition into State.</p>
+<p>That dependency matters when mathematical progress becomes a security headline. In late November, discussion of AI-assisted cryptography accelerated around reports of advances inside research laboratories. Scott Aaronson <a href="https://scottaaronson.blog/?p=10362">clarified his account</a>: the factoring claims circulating publicly were rumors. Alongside that discussion, published work gives concrete algorithms and complexity bounds that can be examined directly.</p>
+<p>The useful question for a payment system is precise: which problem must an adversary solve to authorize a payment belonging to someone else? This article follows that question through <a href="https://zenodo.org/records/24315653">Post-Quantum Signatureless Authorization, v2</a> and its fixed-capacity implementation.</p>
+</section>
+
+<section>
+<h2 id="new-results">Three new algorithms, three exact targets</h2>
+<p>The November 25 Cogentic release in the Google Research repository includes three particularly relevant number-theory papers. Their input problems identify where they enter a cryptographic assessment.</p>
+<div class="table-wrap"><table>
+<caption>Published number-theory results and the mathematical objects they operate on.</caption>
+<thead><tr><th scope="col">Work</th><th scope="col">Target and stated result</th><th scope="col">Cryptographic connection</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/integer_factorization/paper.pdf">Unconditional Integer Factorization</a></td><td>Complete factorization of an integer <em>N</em>. The paper gives a zero-error randomized algorithm with asymptotic expected time <math-inline>L_N[1/3,105]</math-inline>.</td><td>RSA depends on the difficulty of recovering the prime factors of a public modulus. This result addresses that input problem through a rigorous subexponential bound.</td></tr>
+<tr><td><a href="https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/deterministic_factoring_l34/paper.pdf">Deterministic Subexponential Integer Factoring</a></td><td>Integer factorization with a stated deterministic bit-operation bound <math-inline>O(\exp(3(\ln N)^{3/4}))</math-inline>. The work also studies quadratic nonresidue construction.</td><td>It changes the provable algorithmic bounds for factoring and related number-theory tasks. Concrete key-size assessment also uses finite costs and thresholds.</td></tr>
+<tr><td><a href="https://github.com/google-research/google-research/blob/4a7bc8ab0bc770e71a259b7966c500496b99010a/cogentic_research_papers/discrete_logarithm/paper.pdf">Discrete Logarithms in Finite Fields of Fixed Characteristic</a></td><td>Given nonzero field elements <em>g</em> and <em>h</em>, recover an exponent <em>x</em> satisfying <math-inline>g^x=h</math-inline>. The stated asymptotic complexity is below quasipolynomial for fixed characteristic.</td><td>The target is the multiplicative group of a finite field. Its relevance to a protocol follows from that protocol's use of a secret exponent in this group.</td></tr>
+</tbody></table></div>
+<p>For the first result, the notation is <math-inline>L_N[\alpha,c]=\exp(c(\ln N)^\alpha(\ln\ln N)^{1-\alpha})</math-inline>. The exponent, constants and computational model all matter. The papers provide specific objects to review, rather than a single security rating for every system that uses arithmetic.</p>
+</section>
+
+<section>
+<h2 id="secret-to-request">From a secret to a permitted request</h2>
+<p>A Parano1d wallet holds a 256-bit spend secret. The address function interprets it as two field elements, combines them with a fixed address-domain capacity and evaluates the width-four Poseidon2b permutation. Two output lanes form the 32-byte public authority commitment.</p>
+<math-block>
+a=\operatorname{Addr}(s)
+=\operatorname{rate}\!\left(P_0(s_0,s_1,c_{\mathrm{addr},0},c_{\mathrm{addr},1})\right).
+</math-block>
+<p>The public authorization statement pairs this commitment with the canonical request identifier:</p>
+<math-block>
+m=\operatorname{ID}(I),\qquad x=(m,a).
+</math-block>
+<p>The capsule proves knowledge of a secret satisfying the address equation for that statement. The verifier reconstructs its challenges from the request, authority, commitments and ordered prover messages. The application checks the request's state references, policy and freshness.</p>
+<figure>
+<div class="protocol-flow" aria-label="A wallet secret authorizes an exact request, which is verified inside recursive State">
+<div class="flow-step"><small>Wallet</small><strong>Secret and request</strong><span>The secret opens the public authority commitment.</span></div>
+<span class="flow-arrow" aria-hidden="true">→</span>
+<div class="flow-step"><small>Authorization</small><strong>Fresh proof capsule</strong><span>The transcript binds the request and required authority.</span></div>
+<span class="flow-arrow" aria-hidden="true">→</span>
+<div class="flow-step"><small>Execution</small><strong>Recursive State</strong><span>The proof checks the authorized transition and its state effects.</span></div>
+</div>
+<figcaption>Control follows the secret-to-address relation and the exact authorized request. Public verification connects that authorization to execution.</figcaption>
+</figure>
+<p>In the <a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_gkr/src/wallet_authorization.rs#L380">wallet implementation</a>, the prover evaluates the address permutation and checks its output against the required authority before constructing the capsule. Fresh operating-system randomness supplies the source-bank masks, terminal pads and companion data for each authorization attempt.</p>
+</section>
+
+<section>
+<h2 id="binary-fields">Binary fields are the arithmetic</h2>
+<p>The construction represents its authority trace over GF(2<sup>128</sup>) and uses GF(2<sup>256</sup>) for extension-field challenges. Addition, multiplication and squaring make the computation efficient to express and verify inside the proof system.</p>
+<p>A finite-field discrete-logarithm instance has the form <math-inline>h=g^x</math-inline>, where <em>x</em> is the secret exponent to recover. The authority relation has the form <math-inline>a=\operatorname{Addr}(s)</math-inline>, where <em>s</em> is the input to a fixed permutation circuit. Its nonlinear operation <math-inline>x\mapsto x^7</math-inline> uses a public, fixed exponent. The prover establishes the full sequence of round equations, mixing layers and output constraints.</p>
+<p>This identifies the relevant cryptanalytic target: invert the selected authority map, recover information about its secret through repeated proofs, force transcript challenges, or equivocate on a commitment used by an accepted proof. A new algorithm becomes relevant by giving an advantage on one of those tasks.</p>
+<p>The fixed-characteristic logarithm paper is therefore useful to examine at the level of its reductions and algebraic techniques. Applying its stated solver directly requires the multiplicative-group input relation it solves. The v2 ownership equation specifies the separate inversion problem that an authorization attack must address.</p>
+</section>
+
+<section>
+<h2 id="commitments">The commitment path is part of the protocol</h2>
+<p>The authorization bank contains 2,048 cells. A degree-ten reduction connects the address trace to committed source values. A companion argument and 65 code queries authenticate the resulting evaluation claims.</p>
+<p>In v2, a proof-tree node hashes its two 32-byte child digests through a fixed-capacity sponge. The left digest enters the rate lanes first. After the first permutation, the right digest enters the rate lanes of the resulting state. In flat-basis coordinates:</p>
+<math-block>
+\begin{aligned}
+S_0&=(0,0,c_{\mathrm{node},0},c_{\mathrm{node},1}),\\
+S_1&=P(S_0\oplus(L_0,L_1,0,0)),\\
+S_2&=P(S_1\oplus(R_0,R_1,0,0)),\\
+\operatorname{Node}(L,R)&=\operatorname{rate}(S_2).
+\end{aligned}
+</math-block>
+<p>The capacity is initialized by the node domain. The caller supplies child digests through the rate. The public proof profile selects this construction, and the native verifier and recursive circuit use the same two-permutation schedule.</p>
+<p>Leaves have their own typed encodings and domain tags. The complete verifier recomputes Fiat–Shamir challenges, checks the Owner reduction, verifies the linked evaluation argument, derives query positions and authenticates the selected source and middle openings. Together, these checks bind the values used by the proof to its public statement.</p>
+<div class="table-wrap"><table>
+<caption>The v2 authorization path in the public implementation.</caption>
+<thead><tr><th scope="col">Property</th><th scope="col">Code to inspect</th></tr></thead>
+<tbody>
+<tr><td>Secret-to-address relation</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_poseidon2b/src/primitives.rs#L300"><code>derive_address</code></a></td></tr>
+<tr><td>Capsule construction and fresh entropy</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_gkr/src/zk_authorization.rs#L1187"><code>prove_zk_authorization_from_state_table_for_version</code></a></td></tr>
+<tr><td>Fixed-capacity proof nodes</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_poseidon2b/src/native/proof_node.rs#L35"><code>ProofNodeHashVersion::FixedCapacity</code></a></td></tr>
+<tr><td>Complete native verification</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_gkr/src/zk_authorization.rs#L1314"><code>verify_zk_authorization_for_version</code></a></td></tr>
+<tr><td>Version-bound node selection</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_tx/src/authorization_version.rs#L31"><code>OwnerAuthorizationVersion::V5</code></a></td></tr>
+<tr><td>Recursive transcript, leaf and path constraints</td><td><a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_recursive/src/acceptance/trace/zk_authorization_region.rs"><code>zk_authorization_region</code></a> and <a href="https://github.com/ignotusnemo/parano1d/blob/bf9175a2aa8a95998e8b25c8ae9ce7ac03eed1f2/noid_ivc_core/src/deep_chain/proof_node_path.rs"><code>proof_node_path</code></a></td></tr>
+</tbody></table></div>
+<p>The implementation identifies the v2 fixed-capacity capsule as <code>OwnerAuthorizationVersion::V5</code>. This code-level selector fixes both the transcript construction identity and proof-node hashing mode.</p>
+</section>
+
+<section>
+<h2 id="quantum-analysis">Quantum security has a defined adversary</h2>
+<p>The v2 paper studies an adversary with quantum workspace and coherent forward and inverse permutation access. Authorization requests and the final forged request are classical. The adversary can obtain authorizations on adaptively chosen requests and then attempt a fresh one under the same authority.</p>
+<p>The theorem reduces fresh-request forgery to authority-preimage recovery and canonical intent binding, with explicit simulation and extraction losses:</p>
+<math-block>
+\Pr[\mathsf{Forge}_{\mathrm Q}]
+\leq\operatorname{Adv}^{\mathrm Q}_{\mathrm{pre}}
++\varepsilon^{\mathrm Q}_{\mathrm{sim}}
++\varepsilon^{\mathrm Q}_{\mathrm{ext}}
++\varepsilon^{\mathrm Q}_{\mathrm{id}}.
+</math-block>
+<p>Proof hashing uses an address-compatible random-completion model. The public authority circuit fixes the permutation on its address input slice. A uniform completion supplies the shared proof-hashing and transcript permutation elsewhere. Distinct capacity roots, the prescribed absorb schedules, fresh prover coins and explicit resource envelopes define the construction analyzed by the theorem.</p>
+<p>For at most 2<sup>32</sup> charged native calls and no more authorization attempts than calls, the combined simulation and extraction loss is below 2<sup>−51</sup>. This term measures the reduction's additive error at that budget. Authority inversion and intent binding have their own advantages in the displayed inequality.</p>
+<p>Concrete strength uses an attack-resource comparison. <a href="https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/call-for-proposals-dig-sig-sept-2022.pdf">NIST's Category 1 reference</a> is AES-128 key search. A comparison records attack success, logical gate count, circuit depth, memory and preprocessing at matching resource limits. <a href="https://arxiv.org/abs/1910.01700">Published AES quantum-circuit estimates</a> make those units explicit. Query counts and additive probability terms answer different questions within that assessment.</p>
+<p>The concrete Poseidon2b assessment follows its round constants, mixing matrices, subfield structure, fixed capacities and complete accepted proof paths. Continuing research addresses the attack costs for this selected permutation and coupled all-root recursive composition.</p>
+</section>
+
+<section>
+<h2 id="recursive-execution">Authorization that the blockchain itself proves</h2>
+<p>Parano1d checks authorization in the same binary-field arithmetic used to prove execution. The recursive relation authenticates the selected transcript, leaf hashing, Merkle paths and authority equations. It couples the permitted request to the state transition checked by the block proof.</p>
+<p>This gives the construction a practical architectural purpose. A wallet proves authority once for an exact intent. An execution prover carries the capsule into a valid state transition. A verifying node checks the resulting recursive proof and the public State it authenticates.</p>
+<p>Local checks reproduce the fixed-capacity hash across scalar and batched implementations and across flat and tower field bases. The authorization regression verifies the selected capsule, enforces its version identity and rejects an altered Merkle opening. The source links above expose each boundary directly.</p>
+<pre><code>cargo test --release --locked -p noid_poseidon2b native::proof_node::tests::
+cargo test --release --locked -p noid_gkr fixed_capacity_profile_keeps_owner_relation_and_rejects_other_versions</code></pre>
+<p>New research can therefore be assessed against a defined path: the secret-to-address map, the fresh request-bound proof, its transcript and commitments, and the recursive acceptance relation. Cryptographic independence begins with that explicit account of what grants control over the money.</p>
+</section>
